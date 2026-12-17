@@ -1,187 +1,38 @@
 # PulseOps — Cloud Incident & Runbook Tracker
 
-PulseOps is a full-stack web application built with the **MERN stack (MongoDB, Express.js, React.js, Node.js)** that unifies **production incident tracking** and **operational runbooks** in a single workspace. It enables engineering teams to log outages, coordinate root-cause investigations, follow step-by-step recovery playbooks, and track recovery performance (MTTR).
+PulseOps is a lightweight full-stack web application built with the **MERN stack** (MongoDB, Express.js, React.js, Node.js) that unifies **production incident tracking** and **operational runbooks** in a single workspace. It helps engineering teams log outages, coordinate real-time root-cause investigations, attach step-by-step recovery playbooks, and measure recovery speed (MTTR).
 
 ---
 
 ## Problem Statement
 
-When production cloud services experience downtime or performance degradation, engineering teams often lose critical recovery time due to fragmented workflows:
+When production cloud services experience downtime or performance degradation, engineering teams frequently lose critical recovery time due to fragmented workflows:
 
-- **Scattered incident context:** Outage status, severity, and ownership are frequently buried across chat threads, spreadsheets, and personal notes.
-- **Disconnected recovery knowledge:** Troubleshooting steps ("runbooks") live in separate wikis or documents, forcing responders to search for fixes under pressure.
-- **Lost post-incident visibility:** Without structured timelines and Mean Time to Resolve (MTTR) tracking, teams struggle to spot recurring weak points and improve reliability.
+- **Scattered incident context:** Outage status, severity, and ownership are often buried across chat threads, spreadsheets, and personal notes.
+- **Disconnected recovery knowledge:** Troubleshooting steps ("runbooks") live in separate wikis or documents, forcing responders to search for fixes while under pressure.
+- **Lost post-incident visibility:** Without structured timelines and Mean Time to Resolve (MTTR) tracking, teams struggle to identify recurring failure patterns and improve reliability.
 
-### Who It Addresses
+---
+
+## The Solution & Core Features
+
+PulseOps bridges live incident response with reusable operational knowledge:
+
+- **Authentication & Sessions:** JWT-based user registration and login with `bcryptjs` password hashing and protected API routes.
+- **Structured Incident Lifecycle:** Create, filter, search, and manage incidents with severity levels (`SEV1` Critical → `SEV4` Low), affected service, assignee, and 1-click state transitions (`Open → Investigating → Mitigated → Resolved`) plus inline severity escalation.
+- **Live Root-Cause Timeline:** Record timestamped investigation notes, actions taken, and automatic status-transition events directly on each incident.
+- **Linked Searchable Runbooks:** Full CRUD for reusable, service-tagged troubleshooting playbooks; attach a runbook to any incident and use the built-in interactive recovery checklist during triage.
+- **Operational Health Dashboard:** Live KPI cards (Active Critical `SEV1/SEV2`, Active Incidents, Mean Time to Resolve `MTTR`, Published Runbooks), severity distribution bars, lifecycle counts, and recent incidents.
+- **Validation & Error Handling:** Request payload validation via **Zod**, centralized Express error handling (invalid ObjectIds, Mongoose validation errors, duplicate keys), and regex-escaped search filters.
+
+---
+
+## Who It Addresses
 
 - **DevOps & Site Reliability Engineers (SREs):** Streamlines incident triage, standardizes response workflows, and preserves a clear audit trail during outages.
 - **On-Call Backend & Cloud Developers:** Enables engineers—including newer team members—to execute proven recovery steps via linked runbooks without guesswork.
-- **Engineering Managers & Tech Leads:** Provides real-time visibility into active production issues, severity distribution, and team recovery speed.
+- **Engineering Managers & Tech Leads:** Provides real-time visibility into active production issues, incident hotspots by service, and team recovery performance.
 - **Small-to-Midsize Cloud Teams & Startups:** Delivers structured incident management without the cost or setup overhead of heavy enterprise suites.
-
----
-
-## Features & Functionality
-
-- **JWT Authentication:** Secure user registration, login, password hashing (`bcryptjs`), and protected API/UI routes with session persistence.
-- **Operational Health Dashboard:** Live KPI cards (Active Critical `SEV1`/`SEV2`, Active Incidents, Mean Time to Resolve in minutes, Published Runbooks), severity distribution bars, lifecycle breakdown, and recent incidents list.
-- **Incident Management & Lifecycle Workflow:**
-  - Create, search, filter (by severity, status, service, assignee), and delete incidents.
-  - Transition status cleanly across `Open → Investigating → Mitigated → Resolved`, automatically logging status changes to the timeline and recording `resolvedAt` for MTTR calculation.
-  - Escalate or downgrade severity (`SEV1`–`SEV4`) inline from the incident detail view.
-- **Live Root-Cause Timeline:** Post timestamped `Action Taken` or `Investigation Note` entries directly on any incident to maintain a chronological audit trail.
-- **Linked Searchable Runbooks:**
-  - Create, edit, search, and delete service-tagged troubleshooting playbooks with ordered recovery steps and tags.
-  - Attach a runbook directly to an incident and check off recovery steps interactively during triage.
-  - Deleting a runbook safely detaches it (`runbook: null`) from any linked incidents.
-- **Validation & Error Handling:** Request payload validation using `Zod`, regex-escaped search filters to prevent ReDoS/invalid-regex crashes, and centralized Express error middleware handling Mongoose `CastError`, `ValidationError`, duplicate keys (`409`), and `404` routes.
-
----
-
-## Technologies Used
-
-| Layer | Technologies |
-|---|---|
-| **Frontend** | React 18, Vite 6, React Router v6, Tailwind CSS, Lucide React |
-| **Backend** | Node.js (ESM), Express.js, Mongoose, Zod, JWT (`jsonwebtoken`), `bcryptjs`, Helmet, CORS, Morgan |
-| **Database** | MongoDB (MongoDB Atlas / local MongoDB) |
-| **Testing** | Node.js built-in test runner (`node:test`), Supertest |
-| **AI Tooling** | Code0 VS Code Extension (`frigga.code0`) |
-
----
-
-## Application Architecture
-
-```mermaid
-flowchart LR
-    Client["React + Vite SPA\n(Dashboard, Incidents, Runbooks)"] -->|REST JSON + Bearer JWT| API["Express.js REST API\n(Routes -> Zod Validation -> Controllers)"]
-    API -->|Mongoose ODM| DB[("MongoDB\nUsers | Incidents | Runbooks")]
-```
-
-### Project Structure
-
-```text
-├── client/                         # React + Vite frontend
-│   ├── src/
-│   │   ├── api/client.js           # Fetch wrapper with JWT header & error parsing
-│   │   ├── context/AuthContext.jsx # Auth state & session restore
-│   │   ├── components/             # Layout, Badges, Modal
-│   │   └── pages/                  # Auth, Dashboard, Incidents, IncidentDetail, Runbooks
-│   ├── vite.config.js              # Dev server & /api proxy to :5000
-│   └── .env.example
-├── server/                         # Node.js + Express backend
-│   ├── src/
-│   │   ├── config/db.js            # MongoDB connection helper
-│   │   ├── models/                 # User, Incident (embedded timeline), Runbook
-│   │   ├── validators/             # Zod schemas (auth, incident, runbook)
-│   │   ├── middleware/             # JWT auth, Zod validator, centralized error handler
-│   │   ├── controllers/            # Business logic & MongoDB aggregations
-│   │   ├── routes/                 # /api/auth, /api/incidents, /api/runbooks, /api/dashboard
-│   │   ├── app.js                  # Express app factory (imported by server & tests)
-│   │   ├── server.js               # Entry point
-│   │   └── seed.js                 # Demo data seeder
-│   ├── tests/api.test.js           # Automated API & DB integration tests (11 tests)
-│   └── .env.example
-└── docs/
-    ├── CODE0_LOG.md                # Detailed Code0 prompt & verification log
-    └── screenshots/                # Application screenshots
-```
-
-### Core REST API Endpoints
-
-| Method | Endpoint | Description | Auth |
-|---|---|---|---|
-| `GET` | `/api/health` | Service health check | Public |
-| `POST` | `/api/auth/register` | Register a new user & issue JWT | Public |
-| `POST` | `/api/auth/login` | Authenticate user & issue JWT | Public |
-| `GET` | `/api/auth/me` | Fetch current authenticated user | Bearer JWT |
-| `GET` | `/api/dashboard/stats` | KPIs, severity/status breakdowns, MTTR, recent incidents | Bearer JWT |
-| `GET` / `POST` | `/api/incidents` | List/filter incidents or create a new incident | Bearer JWT |
-| `GET` / `PATCH` / `DELETE` | `/api/incidents/:id` | Get, update (status/severity/runbook), or delete incident | Bearer JWT |
-| `POST` | `/api/incidents/:id/timeline` | Append a timestamped note or action to incident timeline | Bearer JWT |
-| `GET` / `POST` | `/api/runbooks` | Search/list runbooks or create a new runbook | Bearer JWT |
-| `GET` / `PATCH` / `DELETE` | `/api/runbooks/:id` | Get, update, or delete runbook (detaches linked incidents) | Bearer JWT |
-
----
-
-## Setup & Installation
-
-### Prerequisites
-- **Node.js** v18+ (tested on Node v26)
-- **MongoDB** (MongoDB Atlas free M0 cluster or local MongoDB instance)
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com/ro-lex404/FriggaCloud-challenge.git
-cd FriggaCloud-challenge
-```
-
-### 2. Configure Backend Environment
-```bash
-cd server
-cp .env.example .env
-```
-Edit `server/.env` and set your MongoDB connection string and JWT secret:
-```env
-PORT=5000
-NODE_ENV=development
-MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/pulseops?retryWrites=true&w=majority
-MONGODB_TEST_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/pulseops_test?retryWrites=true&w=majority
-JWT_SECRET=your-strong-random-secret
-JWT_EXPIRES_IN=7d
-CLIENT_URL=http://localhost:5173
-```
-
-### 3. Install Dependencies
-```bash
-# Backend
-cd server
-npm install
-
-# Frontend
-cd ../client
-npm install
-```
-
-### 4. (Optional) Seed Demo Data
-Populate sample incidents, timelines, runbooks, and a demo account (`demo@pulseops.dev` / `password123`):
-```bash
-cd server
-npm run seed
-```
-
----
-
-## Running & Testing the Application
-
-### Run in Development Mode
-Open two terminals:
-
-```bash
-# Terminal 1 — Backend API (http://localhost:5000)
-cd server
-npm run dev
-
-# Terminal 2 — React Frontend (http://localhost:5173)
-cd client
-npm run dev
-```
-
-Open **`http://localhost:5173`** in your browser. If you ran `npm run seed`, click **Fill Demo Credentials** on the sign-in screen to log in immediately.
-
-### Run Automated Tests
-```bash
-cd server
-npm test
-```
-- Runs **4 core & validation tests** (health check, 404 handling, 401 auth guard, Zod payload validation) without requiring a database.
-- Runs **7 end-to-end MongoDB integration tests** (auth registration, duplicate email `409`, runbook CRUD, incident lifecycle + timeline + MTTR stats, malformed ObjectId `400`, and runbook deletion referential cleanup) when `MONGODB_TEST_URI` is configured — **11/11 tests passing**.
-
-### Build Frontend for Production
-```bash
-cd client
-npm run build
-```
 
 ---
 
@@ -193,7 +44,7 @@ npm run build
 ### Incidents List & Filters
 ![Incidents List](docs/screenshots/incidents.png)
 
-### Incident Detail, Live Timeline & Linked Runbook Checklist
+### Incident Detail, Root-Cause Timeline & Linked Runbook Checklist
 ![Incident Detail](docs/screenshots/incidents-details.png)
 
 ### Searchable Runbooks Library
@@ -201,48 +52,201 @@ npm run build
 
 ---
 
-## AI Development Experience (Code0)
+## Technologies Used
 
-During development, I used the **Code0 VS Code Extension (`frigga.code0`)** connected via OpenRouter for repository exploration, security hardening, test generation, and frontend feature work. After an initial broad exploration consumed half of the daily free request quota, I scoped subsequent prompts to exact file paths and ran all verification commands (`npm test`, `npm run build`, and live UI checks) independently.
+| Layer | Technology |
+|---|---|
+| **Frontend** | React 18, Vite 6, React Router v6, Tailwind CSS, Lucide Icons |
+| **Backend** | Node.js (ESM), Express.js, Zod (validation), `bcryptjs`, `jsonwebtoken`, `helmet`, `cors`, `morgan` |
+| **Database** | MongoDB Atlas & Mongoose ODM |
+| **Testing** | Node.js built-in test runner (`node:test`) + Supertest |
+| **AI Assistant** | Code0 VS Code Extension (`frigga.code0`) |
 
-Full prompt transcripts and diffs are recorded in [docs/CODE0_LOG.md](docs/CODE0_LOG.md). Summary of **4 documented Code0 activities**:
+---
 
-1. **Application Understanding & Architecture Review:**
-   - *How Code0 helped:* Explored `server/` and `client/` to map out Express routes, Mongoose schemas, auth middleware, and React pages before making targeted edits.
-   - *Independent verification:* Cross-checked Code0's summary against `server/src/app.js`, `server/src/models/Incident.js`, and `client/src/App.jsx` to verify route mounts and auth guards.
-   - *Outcome:* Established a clear baseline for subsequent targeted tasks.
+## Application Architecture
 
-2. **Security & Bug Fix — Regex Sanitization in Search Queries:**
+```mermaid
+flowchart LR
+  User["Browser (React + Vite + Tailwind)"] -->|REST API + JWT Bearer| API["Express.js API (:5000)"]
+  API -->|Zod Validation + Auth Middleware| Ctrl["Controllers (Auth, Incidents, Runbooks, Dashboard)"]
+  Ctrl -->|Mongoose ODM| DB[("MongoDB Atlas")]
+```
+
+### Project Structure
+
+```text
+├── client/                         # React + Vite frontend
+│   ├── src/
+│   │   ├── api/client.js           # Fetch wrapper with JWT Bearer & error parsing
+│   │   ├── context/AuthContext.jsx # Auth state & session restore
+│   │   ├── components/             # Layout, Severity/Status Badges, Modal
+│   │   └── pages/                  # Auth, Dashboard, Incidents, IncidentDetail, Runbooks
+│   └── vite.config.js              # Dev server + /api proxy to :5000
+├── server/                         # Node.js + Express backend
+│   ├── src/
+│   │   ├── config/db.js            # MongoDB connection helper
+│   │   ├── models/                 # User, Incident (with embedded timeline), Runbook
+│   │   ├── validators/             # Zod request schemas
+│   │   ├── middleware/             # JWT auth, Zod validator, centralized error handler
+│   │   ├── controllers/            # Route business logic & dashboard aggregations
+│   │   ├── routes/                 # Modular Express routers
+│   │   ├── app.js                  # Express app factory (exported for tests)
+│   │   ├── server.js               # Server entry point
+│   │   └── seed.js                 # Demo data seeder
+│   └── tests/api.test.js           # Automated API & MongoDB integration tests (11 tests)
+└── docs/
+    ├── CODE0_LOG.md                # Detailed Code0 AI development log
+    └── screenshots/                # Application screenshots
+```
+
+### REST API Reference
+
+| Method | Endpoint | Description | Auth |
+|---|---|---|---|
+| `GET` | `/api/health` | API health check | Public |
+| `POST` | `/api/auth/register` | Register a new user & return JWT | Public |
+| `POST` | `/api/auth/login` | Authenticate user & return JWT | Public |
+| `GET` | `/api/auth/me` | Fetch current authenticated user | Bearer JWT |
+| `GET` | `/api/dashboard/stats` | KPIs, severity/status breakdowns, MTTR, recent incidents | Bearer JWT |
+| `GET` | `/api/incidents` | List incidents (supports `search`, `severity`, `status`, `service`) | Bearer JWT |
+| `GET` | `/api/incidents/:id` | Get incident details with populated runbook & timeline | Bearer JWT |
+| `POST` | `/api/incidents` | Create a new incident | Bearer JWT |
+| `PATCH` | `/api/incidents/:id` | Update incident fields (auto-logs status transitions & `resolvedAt`) | Bearer JWT |
+| `POST` | `/api/incidents/:id/timeline` | Append a note or action entry to the root-cause timeline | Bearer JWT |
+| `DELETE` | `/api/incidents/:id` | Delete an incident | Bearer JWT |
+| `GET` | `/api/runbooks` | List runbooks (supports `search`, `service`, `tag`) | Bearer JWT |
+| `POST` | `/api/runbooks` | Create a new runbook | Bearer JWT |
+| `PATCH` | `/api/runbooks/:id` | Update a runbook | Bearer JWT |
+| `DELETE` | `/api/runbooks/:id` | Delete a runbook & detach it from linked incidents | Bearer JWT |
+
+---
+
+## Setup & Installation Instructions
+
+### Prerequisites
+- **Node.js** v20+ and **npm**
+- A **MongoDB Atlas** cluster (or local MongoDB instance)
+
+### 1. Clone the repository
+```bash
+git clone <your-repo-url>
+cd extension-friggalabs
+```
+
+### 2. Configure the backend
+```bash
+cd server
+npm install
+cp .env.example .env
+```
+Edit `server/.env` and set your MongoDB connection strings and JWT secret:
+```env
+PORT=5000
+NODE_ENV=development
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/pulseops?retryWrites=true&w=majority
+MONGODB_TEST_URI=mongodb+srv://<username>:<password>@<cluster>.mongodb.net/pulseops_test?retryWrites=true&w=majority
+JWT_SECRET=your-strong-random-secret
+JWT_EXPIRES_IN=7d
+CLIENT_URL=http://localhost:5173
+```
+
+### 3. (Optional) Seed demo data
+```bash
+npm run seed
+```
+This creates sample incidents, runbooks, and a demo account:
+- **Email:** `demo@pulseops.dev`
+- **Password:** `password123`
+
+### 4. Install frontend dependencies
+```bash
+cd ../client
+npm install
+```
+
+---
+
+## Running the Application
+
+Run backend and frontend in two separate terminals:
+
+```bash
+# Terminal 1 — Backend API (http://localhost:5000)
+cd server
+npm run dev
+```
+
+```bash
+# Terminal 2 — React Frontend (http://localhost:5173)
+cd client
+npm run dev
+```
+
+Open **`http://localhost:5173`** in your browser. If you ran the seed script, click **Fill Demo Credentials** on the login page to explore immediately.
+
+---
+
+## Testing & Verification
+
+Run the automated backend test suite (`node:test` + `supertest`):
+```bash
+cd server
+npm test
+```
+
+What is covered (**11/11 tests passing**):
+- **Core & Validation Suite (4 tests):** Health check (`200`), unknown route (`404`), auth guard (`401`), and Zod registration validation (`400`).
+- **End-to-End MongoDB Integration Suite (7 tests):** User registration & JWT issuance, duplicate email conflict (`409`), invalid ObjectId handling (`400`), runbook CRUD & search, incident creation linked to runbook, timeline updates, status resolution + `resolvedAt` timestamp, dashboard MTTR/stats aggregation, and runbook deletion detaching linked incidents (`runbook: null`).
+
+To verify the frontend production bundle:
+```bash
+cd client
+npm run build
+```
+
+---
+
+## AI Development Experience (Code0 VS Code Extension)
+
+During development, the **[Code0 VS Code Extension (`frigga.code0`)](https://marketplace.visualstudio.com/items?itemName=frigga.code0)** was used across **4 specific engineering activities**. Full prompts, diffs, and verification notes are also archived in [docs/CODE0_LOG.md](docs/CODE0_LOG.md).
+
+1. **Application Understanding & Architecture Walkthrough:**
+   - *How Code0 helped:* Explored the repository and summarized the MERN structure, Express route hierarchy, Mongoose schemas, and React navigation flow.
+   - *Independent verification:* Cross-checked Code0's summary directly against `server/src/app.js`, `server/src/models/Incident.js`, and `client/src/App.jsx`.
+   - *Outcome:* Established a clear baseline and learned to scope subsequent prompts to specific files to stay efficiently within daily command limits.
+
+2. **Security & Bug Fix — Regex Sanitization on Search/Filter Queries:**
    - *How Code0 helped:* Added an `escapeRegex(str)` helper in `server/src/controllers/incident.controller.js` and `server/src/controllers/runbook.controller.js` to sanitize `search`, `service`, and `tag` query parameters before constructing `new RegExp(..., 'i')`.
-   - *Independent verification:* Inspected `git diff` to confirm all 12 JavaScript RegExp metacharacters are escaped and verified special-character searches (e.g., `[` or `(`) no longer crash with HTTP `500`.
-   - *Outcome:* Prevented regex syntax crashes and ReDoS across all search/filter endpoints.
+   - *Independent verification:* Reviewed `git diff` to verify all 12 standard JS RegExp metacharacters were escaped and confirmed searching special characters like `[` or `(` no longer triggers HTTP `500` syntax crashes.
+   - *Outcome:* Hardened all 5 regex-based query filters against crashes and ReDoS.
 
-3. **Testing — Edge-Case API & Database Integrity Tests:**
-   - *How Code0 helped:* Added 3 end-to-end integration tests in `server/tests/api.test.js` for duplicate email registration (`409`), malformed ObjectId lookup (`400`), and verifying deleted runbooks detach cleanly (`runbook: null`) from linked incidents.
-   - *Independent verification:* Ran `cd server && npm test` against MongoDB Atlas. Caught a real test failure on test #1: HTTP `409` succeeded, but Code0 guessed the error message matched `/duplicate/` while `auth.controller.js` returns `"An account with this email already exists"`. Updated the assertion to `/already exists/i` and re-verified **11/11 tests passing**.
-   - *Outcome:* Increased test coverage from 8 to 11 automated tests while validating every assertion independently.
+3. **Automated Edge-Case API & Database Integrity Testing:**
+   - *How Code0 helped:* Added 3 integration tests in `server/tests/api.test.js` covering duplicate email registration (`409`), malformed MongoDB ObjectIds (`400`), and runbook deletion detaching from linked incidents.
+   - *Independent verification:* Ran `cd server && npm test` against MongoDB Atlas. Caught a real assertion mismatch on test #1 — HTTP `409` passed, but Code0 assumed the error string matched `/duplicate/` while `auth.controller.js` returns `"An account with this email already exists"`. Updated the assertion to `/already exists/i` and re-ran to confirm **11/11** tests pass.
+   - *Outcome:* Expanded automated test coverage from 8 to 11 tests and validated every assertion against live API behavior.
 
 4. **Frontend Component Enhancement — Inline Severity Escalation:**
-   - *How Code0 helped:* Added `SEVERITIES`, `handleSeverityChange()`, and a styled severity `<select>` next to the status transition controls in `client/src/pages/IncidentDetailPage.jsx`.
-   - *Independent verification:* Confirmed backend Zod validation supports `PATCH /api/incidents/:id` with `{ severity }`, verified `cd client && npm run build` compiled cleanly, and tested changing incident severity live in the browser with persistence across page refresh.
-   - *Outcome:* Responders can now escalate or downgrade incident severity directly from the incident detail view.
+   - *How Code0 helped:* Added a compact severity selector (`SEV1`–`SEV4`) and `handleSeverityChange` handler beside the status transition controls in `client/src/pages/IncidentDetailPage.jsx`.
+   - *Independent verification:* Verified backend Zod validation in `server/src/validators/incident.validator.js` (`severity: z.enum(SEVERITIES).optional()`), ran `cd client && npm run build` (clean production build), and tested live severity updates in the browser with page refresh persistence.
+   - *Outcome:* Responders can escalate or downgrade incident severity directly from the incident detail view.
 
 ---
 
 ## Known Limitations
 
-- **No pagination on list endpoints:** `GET /api/incidents` and `GET /api/runbooks` return all matching documents; large datasets (>1,000 records) would benefit from cursor or page-based pagination.
-- **Single-workspace model:** All authenticated users share the same incidents and runbooks pool without multi-tenant organization isolation or granular RBAC enforcement.
-- **No real-time push updates:** Timeline updates and status changes require a page refresh or new action to appear for other concurrent users (no WebSocket / SSE layer yet).
-- **Local-only runbook checklist state:** Ticking off recovery steps inside an incident's linked runbook is stored in component state for active triage rather than persisted per incident in MongoDB.
+- **No Pagination Yet:** `GET /api/incidents` and `GET /api/runbooks` currently return all matching documents; large production datasets would benefit from cursor or page-based pagination.
+- **Local Runbook Checklist State:** The interactive step checkboxes inside the Incident Detail view are stored in local React state per session rather than persisted to MongoDB.
+- **No Real-Time Push Updates:** Timeline entries require a refresh or local action to appear for other concurrent viewers (WebSockets/SSE are not implemented in this MVP).
+- **Single-Workspace Access Model:** Authenticated users can view and manage all workspace incidents and runbooks without team-level tenancy or strict RBAC enforcement.
 
 ---
 
 ## Future Improvements
 
-- **Webhook & Alert Ingestion:** Automatically open incidents from monitoring tools (Prometheus Alertmanager, Datadog, AWS CloudWatch, Grafana).
-- **Real-Time Collaboration:** Live WebSocket updates on incident timelines and status transitions.
+- **Webhook & Alert Ingestion:** Automatically create incidents from monitoring tools (e.g., Prometheus Alertmanager, Datadog, AWS CloudWatch, or Grafana).
+- **Real-Time Collaboration:** Live WebSocket updates on incident timelines so multiple responders see changes without refreshing.
 - **Notification Channels:** Automated Slack, Microsoft Teams, or email alerts when `SEV1`/`SEV2` incidents are opened or escalated.
-- **Postmortem Export:** One-click Markdown/PDF post-incident report generation from an incident's timeline and resolution summary.
+- **Postmortem Export:** One-click generation of Markdown/PDF post-incident reports directly from an incident's timeline and resolution summary.
 - **Role-Based Access Control (RBAC):** Fine-grained permissions for Admins, Responders, and Read-Only Stakeholders.
-- **Runbook Versioning:** Revision history and diffs for operational playbooks.
+- **Runbook Versioning:** Track revisions to troubleshooting playbooks over time with diff history.
