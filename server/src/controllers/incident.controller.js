@@ -1,6 +1,10 @@
 import { Incident } from '../models/Incident.js';
 import { Runbook } from '../models/Runbook.js';
 
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export async function listIncidents(req, res, next) {
   try {
     const { status, severity, service, search } = req.query;
@@ -8,9 +12,9 @@ export async function listIncidents(req, res, next) {
 
     if (status) filter.status = status;
     if (severity) filter.severity = severity;
-    if (service) filter.service = new RegExp(service, 'i');
+    if (service) filter.service = new RegExp(escapeRegex(service), 'i');
     if (search) {
-      const regex = new RegExp(search, 'i');
+      const regex = new RegExp(escapeRegex(search), 'i');
       filter.$or = [{ title: regex }, { description: regex }, { service: regex }, { assignee: regex }];
     }
 

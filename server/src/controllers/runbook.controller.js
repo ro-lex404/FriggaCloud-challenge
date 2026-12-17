@@ -1,15 +1,19 @@
 import { Runbook } from '../models/Runbook.js';
 import { Incident } from '../models/Incident.js';
 
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export async function listRunbooks(req, res, next) {
   try {
     const { service, tag, search } = req.query;
     const filter = {};
 
-    if (service) filter.service = new RegExp(service, 'i');
-    if (tag) filter.tags = { $in: [new RegExp(tag, 'i')] };
+    if (service) filter.service = new RegExp(escapeRegex(service), 'i');
+    if (tag) filter.tags = { $in: [new RegExp(escapeRegex(tag), 'i')] };
     if (search) {
-      const regex = new RegExp(search, 'i');
+      const regex = new RegExp(escapeRegex(search), 'i');
       filter.$or = [{ title: regex }, { summary: regex }, { service: regex }, { tags: regex }];
     }
 

@@ -145,4 +145,77 @@ describe('PulseOps API — End-to-End DB Integration Tests', { skip: !hasRealTes
     assert.equal(res.body.summary.totalRunbooks, 1);
     assert.equal(res.body.bySeverity.SEV1, 1);
   });
+
+  // 1. registering a duplicate email returns 409
+  it('registering a duplicate email returns 409', async () => {
+    // First registration
+    const registerRes1 = await request(app).post('/api/auth/register').send({
+      name: 'Duplicate User',
+      email: 'duplicate@example.com',
+      password: 'securePassword123',
+    });
+    assert.equal(registerRes1.status, 201);
+
+    // Duplicate registration attempt
+    const registerRes2 = await request(app).post('/api/auth/register').send({
+      name: 'Duplicate User 2',
+      email: 'duplicate@example.com',
+      password: 'securePassword123',
+    });
+    assert.equal(registerRes2.status, 409);
+    assert.match(registerRes2.body.error, /already exists/i);
+  });
+
+  // 2. GET /api/incidents/not-a-valid-id returns 400
+  it('GET /api/incidents/not-a-valid-id returns 400', async () => {
+    const res = await request(app)
+      .get('/api/incidents/not-a-valid-id')
+      .set('Authorization', `Bearer ${token}`);
+    assert.equal(res.status, 400);
+  });
+
+  // 3. deleting a runbook sets runbook to null on linked incidents
+  it('deleting a runbook sets runbook to null on linked incidents', async () => {
+    // Create a new runbook
+    const createRunbookRes = await request(app)
+      .post('/api/runbooks')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        title: 'Test Runbook',
+        service: 'auth-service',
+        summary: 'Test summary',
+        steps: ['step1'],
+        tags: ['test'],
+      });
+    assert.equal(createRunbookRes.status, 201);
+    const runbookId = createRunbookRes.body.runbook._id;
+
+    // Create an incident linked to the runbook
+    const createIncidentRes = await request(app)
+      .post('/api/incidents')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        title: 'Test Incident',
+        description: 'Test description',
+        service: 'auth-service',
+        severity: 'SEV2',
+        runbook: runbookId,
+      });
+    assert.equal(createIncidentRes.status, 201);
+    const incidentId = createIncidentRes.body.incident._id;
+
+    // Delete the runbook
+    const deleteRunbookRes = await request(app)
+      .delete(`/api/runbooks/${runbookId}`)
+      .set('Authorization', `Bearer ${token}`);
+    assert.equal(deleteRunbookRes.status, 200);
+
+    // Fetch the incident and verify runbook is null
+    const getIncidentRes = await request(app)
+      .get(`/api/incidents/${incidentId}`)
+      .set('Authorization', `Bearer ${token}`);
+    assert.equal(getIncidentRes.status, 200);
+    const incident = getIncidentRes.body.incident;
+    assert.ok(incident.runbook === null);
+  });
 });

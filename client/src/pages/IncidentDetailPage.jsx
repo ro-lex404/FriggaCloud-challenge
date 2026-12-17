@@ -5,6 +5,7 @@ import { api } from '../api/client.js';
 import { SeverityBadge, StatusBadge } from '../components/Badges.jsx';
 
 const STATUSES = ['Open', 'Investigating', 'Mitigated', 'Resolved'];
+const SEVERITIES = ['SEV1', 'SEV2', 'SEV3', 'SEV4'];
 
 export function IncidentDetailPage() {
   const { id } = useParams();
@@ -42,6 +43,19 @@ export function IncidentDetailPage() {
     setUpdating(true);
     try {
       const { incident: updated } = await api.updateIncident(id, { status: newStatus });
+      setIncident(updated);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUpdating(false);
+    }
+  }
+
+  async function handleSeverityChange(newSeverity) {
+    if (!incident || incident.severity === newSeverity) return;
+    setUpdating(true);
+    try {
+      const { incident: updated } = await api.updateIncident(id, { severity: newSeverity });
       setIncident(updated);
     } catch (err) {
       setError(err.message);
@@ -161,6 +175,22 @@ export function IncidentDetailPage() {
               {st}
             </button>
           ))}
+
+          <div className="flex items-center gap-1.5 ml-auto">
+            <span className="text-xs font-medium text-slate-400">Severity:</span>
+            <select
+              value={incident.severity}
+              disabled={updating}
+              onChange={(e) => handleSeverityChange(e.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none disabled:opacity-50"
+            >
+              {SEVERITIES.map((sev) => (
+                <option key={sev} value={sev}>
+                  {sev}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
